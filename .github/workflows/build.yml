@@ -1,0 +1,37 @@
+name: Build from ZIP
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip
+        run: unzip -q THE_LAST_SIGNAL_SWANBA.zip -d unzipped
+      - name: Test and build
+        run: bash unzipped/THE_LAST_SIGNAL_SWANBA/Tools/build_ipa.sh
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+      - uses: actions/upload-artifact@v7
+        with:
+          path: unzipped/THE_LAST_SIGNAL_SWANBA/build/ipa/THE_LAST_SIGNAL-unsigned.ipa
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: unzipped/THE_LAST_SIGNAL_SWANBA/build/ipa/THE_LAST_SIGNAL-signed.ipa
+          archive: false
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-logs
+          path: unzipped/THE_LAST_SIGNAL_SWANBA/build/logs
+          if-no-files-found: ignore
